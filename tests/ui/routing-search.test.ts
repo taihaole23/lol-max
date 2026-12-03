@@ -1,5 +1,6 @@
 // The router's address reading and the champion search's matching (no browser needed).
 import { test, expect } from "vitest";
+import { isPlayableChampion, playableChampions } from "../../src/data/playable-champions.ts";
 import { matchChampions } from "../../src/ui/champion-search.ts";
 import { parseRoute, paths } from "../../src/ui/router.ts";
 
@@ -23,7 +24,10 @@ test("paths and parseRoute agree", () => {
 test("search: empty shows every champion, the playable ones first (A to Z)", () => {
   const all = matchChampions("");
   expect(all.length).toBeGreaterThan(150);
-  expect(all.slice(0, 8).map((c) => c.slug)).toEqual(["akali", "caitlyn", "ezreal", "garen", "katarina", "lux", "veigar", "yone"]);
+  const playableByName = Object.values(playableChampions).map((c) => c.name).sort((a, b) => a.localeCompare(b));
+  const count = playableByName.length;
+  expect(all.slice(0, count).map((c) => c.name)).toEqual(playableByName);
+  expect(all.slice(0, 3).map((c) => c.slug)).toEqual(["akali", "alistar", "caitlyn"]);
 });
 
 test("search narrows as you type, ignoring case and punctuation", () => {
@@ -35,9 +39,9 @@ test("search narrows as you type, ignoring case and punctuation", () => {
 
 test("search: playable champions first, then names that start with the text before names that only contain it", () => {
   const all = matchChampions("ka");
-  // Akali only CONTAINS "ka", but she's playable, so she comes right after Katarina.
-  expect(all.slice(0, 2).map((c) => c.slug)).toEqual(["katarina", "akali"]);
-  const names = all.slice(2).map((c) => c.name);
+  // Akali and Rakan only CONTAIN "ka", but they're playable, so they come right after Katarina.
+  expect(all.slice(0, 3).map((c) => c.slug)).toEqual(["katarina", "akali", "rakan"]);
+  const names = all.filter((c) => !isPlayableChampion(c.slug)).map((c) => c.name);
   const firstContainsOnly = names.findIndex((n) => !n.toLowerCase().startsWith("ka"));
   const lastStartsWith = names.map((n) => n.toLowerCase().startsWith("ka")).lastIndexOf(true);
   expect(firstContainsOnly === -1 || lastStartsWith < firstContainsOnly).toBe(true);

@@ -166,3 +166,37 @@ test("withTypedStats: below the champion's base, base = typed and bonus = 0", ()
   expect(typed.bonusMagicResist).toBe(0);
   expect(typed.bonusHp).toBe(0);
 });
+
+// ---- Item stacks (Mejai's, Heartsteel, Hubris, Yun Tal) ----
+
+test("item stacks start empty and aren't sent to the search until one is set", () => {
+  const start = s.initialState();
+  expect(start.itemStacks).toEqual({});
+  expect(s.championSetup(start)).not.toHaveProperty("itemStacks");
+});
+
+test("setItemStacks: whole numbers from 0 to the item's maximum", () => {
+  let state = s.setItemStacks(s.initialState(), "Mejai's Soulstealer", 40);
+  expect(state.itemStacks["Mejai's Soulstealer"]).toBe(25);
+  state = s.setItemStacks(state, "Mejai's Soulstealer", -3);
+  expect(state.itemStacks["Mejai's Soulstealer"]).toBe(0);
+  state = s.setItemStacks(state, "Heartsteel", 412.4);
+  expect(state.itemStacks.Heartsteel).toBe(412);
+  // An empty box goes back to the default (not saved as a number).
+  state = s.setItemStacks(state, "Heartsteel", null);
+  expect(state.itemStacks).not.toHaveProperty("Heartsteel");
+  // Yun Tal keeps the ranged maximum (125), so the number survives switching to a ranged champion.
+  expect(s.setItemStacks(state, "Yun Tal Wildarrows", 200).itemStacks["Yun Tal Wildarrows"]).toBe(125);
+  // Not a stacking item: nothing changes.
+  expect(s.setItemStacks(state, "Rabadon's Deathcap", 5)).toBe(state);
+});
+
+test("item stacks are sent to the search, and kept through stages and champion changes", () => {
+  let state = s.setItemStacks(s.initialState(), "Mejai's Soulstealer", 25);
+  state = s.setItemStacks(state, "Yun Tal Wildarrows", 0);
+  // Every number the user set is sent, 0 too (Yun Tal's default is full, so 0 means something).
+  expect(s.championSetup(state)?.itemStacks).toEqual({ "Mejai's Soulstealer": 25, "Yun Tal Wildarrows": 0 });
+  state = s.applyStage(state, "full");
+  state = s.selectChampion(state, "lux");
+  expect(state.itemStacks["Mejai's Soulstealer"]).toBe(25);
+});

@@ -4,6 +4,7 @@
 // Most numbers come straight from championStats, so item passives that change a stat count
 // (Rabadon's +30% AP, Riftmaker's HP → AP, Yone's doubled crit chance...). Armor, magic resist and
 // ability haste aren't used by the simulation, so they're the champion's base stats + the items' plain stats.
+import type { ItemStacks } from "../items/item-stacks.ts";
 import { attackSpeed } from "../data/game-rules.ts";
 import type { Item } from "../data/items.ts";
 import { playableChampions, type DamageAbilityKey, type PlayableChampionId } from "../data/playable-champions.ts";
@@ -49,8 +50,9 @@ export function panelStats(
   items: Item[],
   ability: DamageAbilityKey = "r",
   stacks = 0, // Veigar's passive stacks (championStats)
+  itemStacks: ItemStacks = {}, // the user's stacks on items like Mejai's
 ): PanelStats {
-  const stats = championStats(champion, level, items, ability, stacks);
+  const stats = championStats(champion, level, items, ability, stacks, itemStacks);
   const base = playableChampions[champion].baseStats;
   return {
     health: stats.health,

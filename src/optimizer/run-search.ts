@@ -27,7 +27,7 @@ export function runSearch(request: SearchRequest, onProgress: (fraction: number)
   };
   const explain = (build: FoundBuild): ExplainedBuild => ({
     ...build,
-    explanation: explainBuild(request.champion, request.level, build.items, request.target, request.rank, request.ability, request.stacks ?? 0),
+    explanation: explainBuild(request.champion, request.level, build.items, request.target, request.rank, request.ability, request.stacks ?? 0, request.itemStacks),
   });
 
   const builds = findTopBuilds({ ...request, onProgress: (f) => report(f * mainSearchShare) });

@@ -29,6 +29,15 @@ export const abilityCases = (Object.keys(playableChampions) as PlayableChampionI
   modelledAbilities[champion].map((ability) => ({ champion, ability, name: `${playableChampions[champion].name} ${ability.toUpperCase()}` })),
 );
 
+// The champions that each test a different part of the engine: the 4 with their own ability code,
+// plus Lux (ranged, plain specs), Caitlyn (crit-chance modifier), Veigar (missing-health modifier,
+// stacks box) and Ezreal (on-hit, Spellblade, basic + ability damage). `npm test` runs the search
+// checks for these. Champions added later are data only and run through the same code, so their
+// checks are in `npm run test:slow` (every champion), which keeps `npm test` quick as champions grow.
+const engineChampions: readonly PlayableChampionId[] = ["katarina", "akali", "yone", "garen", "lux", "caitlyn", "veigar", "ezreal"];
+export const engineCases = abilityCases.filter((c) => engineChampions.includes(c.champion));
+export const dataOnlyCases = abilityCases.filter((c) => !engineChampions.includes(c.champion));
+
 export const enemyTypes = Object.keys(dummyPresets) as EnemyType[];
 
 // A short, readable summary of a top 5, for comparing two searches.

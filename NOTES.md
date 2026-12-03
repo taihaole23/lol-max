@@ -133,6 +133,12 @@ These notes are for anyone joining the project.
 - **An AD build against 150 armor** (Lord Dominik's, Voltaic, BotRK, Guinsoo's, Yun Tal, Gunmetal Greaves; test 23, HP bar within 0.6%).
 - **Statikk Shiv, Yun Tal, Kraken Slayer and Shadowflame together** (test 22, within 0.2%). Not checked one by one, so a small error in one could hide behind another, but none is big.
 
+- **Tier 1 champions (Dec 2, 2026): Alistar, Jarvan IV, Lissandra, Nocturne, Olaf, Rakan, then Neeko, Orianna, Quinn, Sona, Soraka, Vex.** From `PLAN-champion-tiers.md`. Data files only (`specs`), no new engine code. The one engine change: `specRule` says "2 hits at once" when every hit lands at 0 s (Vex's R). Decisions under "Tier 1 champions" in Decisions.
+  - The about page's skill-order line and ranged-champion list are now read from the data files, so new champions show up there by themselves.
+  - `tests/ui/routing-search.test.ts` read the playable list from data instead of a typed list (Rakan contains "ka", so the old test broke).
+  - **`npm test` got too slow with 20 champions** (bug / cause / fix): search tests timed out at 5 s. Cause: `search-checks.test.ts` ran every search check for every ability of every champion (~27 → ~60 abilities, ~2 min per check alone), crowding every other file. Fix: `npm test` runs those checks for the 8 "engine" champions only (`engineCases` in `tests/optimizer/helpers.ts`: the 4 hand-coded ones + Lux, Caitlyn, Veigar, Ezreal, each testing different engine code). Data-only champions run through the same code, so their checks moved to `npm run test:slow`, which already checked every ability's beam and now also their filter. Three search tests also got a 60 s limit.
+    - `npm run test:slow` grows with every champion (~1 min per ability per enemy type); with 20 champions it takes hours. Worth trimming the same way before many more champions are added.
+  - Eric: no hand-worked test block per champion for this batch. The shared tests (search, sources, pages, data checks) cover them by themselves.
 - **Ranged champions: Lux, Caitlyn, Veigar, Ezreal (Nov 25, 2026, Eric: "just do everything").** Built from `PLAN-ranged-champions.md`, plus a faster way to add champions. Decisions are under "Ranged champions" in Decisions.
   - **Abilities as data:** `src/simulation/ability-spec.ts`. A data file can list each ability as hits (time + parts: base by rank, AP / AD / bonus AD ratios, damage type) with optional flags (on-hit, on-attack, Spellblade, basic damage) and a `modifier` (`missingHealth`, `critChance`). All four new champions are data only: no `*-abilities.ts` file. Katarina, Akali, Yone and Garen keep their own code (nothing about them changed).
   - **`scripts/new-champion.mjs <Name>`** reads the wiki (champion data module + each ability's data template) and writes a draft `src/data/<slug>.ts`: stats, attack range, adaptive type, ability names, and each ability's numbers parsed from its "leveling" text, with the raw text kept as a comment. A person then sets the skill order, removes abilities that deal no damage and adds what the text can't say (hit times, flags, modifiers).
@@ -316,7 +322,7 @@ validation/    Practice Tool test plan and measurements
   - **Item actives don't count.** Clicking an item isn't part of the ability's damage.
   - **Combat starts when R is cast.**
   - **Stacks that fill up on their own are full** when R starts: Rod of Ages (grows each minute), Energized items and Dead Man's Plate (charge while walking).
-  - **Stacks you earn by fighting start at 0:** Mejai's, Hubris, Heartsteel's permanent HP, and "per second in combat" stacks like Liandry's and Riftmaker. They can still build up *during* the ult.
+  - **Stacks you earn by fighting start at 0:** "per second in combat" stacks like Liandry's and Riftmaker. They can still build up *during* the ult. Permanent stacks earned over a game (Mejai's, Heartsteel's HP, Hubris, Yun Tal's crit) have a stacks box instead, 0 by default (Eric, Dec 2026; see "Item stacks").
   - **Katarina is right next to the dummy** (she usually blinks onto her target before ulting). So aura items like Sunfire Aegis reach it, and Horizon Focus (600+ range) never triggers. Every melee champion stands next to it; ranged champions stand at their attack range (see "Ranged champions").
 - **Katarina has no mana** (wiki: resource "None"), so mana from items does nothing: Archangel's, Manamune and Winter's Approach passives are irrelevant for her.
 - **Each item file keeps its numbers in a `data` object at the top, with a source and patch (Step 5d):** the same rule as the data files (no magic numbers in formulas), but next to the only code that uses them, so one file tells the whole story of an item.
@@ -563,6 +569,24 @@ validation/    Practice Tool test plan and measurements
   - **Ranged item numbers** come from the wiki's item data (melee / ranged pairs): BotRK 6%, Eclipse 5%, Hexplate 25% AS + 10% MS, Titanic 0.5%, Hullbreaker 70%, Kraken 80% (and on-attack instead of on-hit), Voltaic 6% + 12 lethality, Bastionbreaker 20 + 0.75 per lethality. Other items with ranged numbers only change things the site doesn't count (move speed, healing, slows, omnivamp).
   - **Skill orders:** Lux R > E > Q > W (mid Lux maxes E), Caitlyn R > Q > E > W, Veigar R > Q > W > E, Ezreal R > Q > E > W.
   - **Champion stats** came from the wiki's champion data module (the same numbers as the plan's table, read the day before).
+- **Tier 1 champions (Dec 2, 2026).** Each kit was read on the wiki first (all 12 planned ones stayed tier 1). Rule choices default to the best case (Eric, `PLAN-champion-tiers.md`), plus:
+  - **Armor reduction from the ability itself (Eric):** counted only if it raises that ability's own damage. Jarvan IV's Q: the wiki says it's applied after the damage, so left out. Olaf's Q: the wiki doesn't say; assumed the same (it lands with the hit), so left out.
+  - **Ticks** land at the end of each interval: Alistar's E at 0.5, 1, ... 5 s (10 stomps), Nocturne's E at 0.5, 1, 1.5, 2 s. Like Garen's spins.
+  - **Rakan's W** keeps its 0.35 s delay after the dash, like Veigar's W. Dashes themselves are ignored, like missiles.
+  - **Not counted:** Alistar's 5-stack stun attack (needs a basic attack, and its damage grows by level: tier 2). Sona's Melody empowered attack (needs a basic attack). Vex's free recast after a takedown (the dummy never dies). Passives aren't modelled.
+  - **Neeko goes live without W** (Eric's "coming soon" rule): W's damage is a passive on her 3rd basic attack, tier 2 (empowered attacks).
+  - **Multi-hit abilities:** Neeko's Q = burst + 2 blooms at 0 / 0.75 / 1.5 s (the dummy is a champion, so it always blooms). Soraka's E = 2 hits at 0 and 1.5 s (the dummy stays in the zone). Vex's R = the shadow + the recast, both at 0 s (recast right away, dash ignored, like Akali's E).
+  - **Channels and wind-ups** start combat when the damage lands, like Caitlyn's R: Quinn's R (the damage is Skystrike, after the 2 s channel; its wiki page is the source), Neeko's R.
+  - **Orianna's E:** the ball flies back to her through the dummy.
+  - **Skill orders** (usual orders, Claude's pick, Eric can change them): Alistar R > Q > E > W, Jarvan IV R > Q > E > W, Lissandra R > Q > W > E, Nocturne R > Q > E > W, Olaf R > Q > E > W, Rakan R > W > E > Q, Neeko R > Q > E > W, Orianna R > Q > W > E, Quinn R > Q > E > W, Sona R > Q > W > E, Soraka R > W > Q > E, Vex R > Q > E > W.
+- **Item stacks (Eric, Dec 2026).** Rod of Ages, Mejai's Soulstealer, Heartsteel, Hubris and Yun Tal Wildarrows keep stacks for the whole game, so each gets a "Stacks" box in the item picker (click the item in a slot).
+  - **Defaults (Eric):** Rod of Ages and Yun Tal start full (10; Yun Tal 63 melee / 125 ranged), the others at 0. Rod of Ages moved here from its own passive file (it used to be always full); its extra level now needs 10 stacks. An emptied box goes back to the default. Every number the user set is sent to the search, 0 included, because 0 isn't the default for every item.
+  - **Chose these** after reading every legendary: they're the only ones with permanent stacks over a game (Rod of Ages added later, Eric). Liandry's / Black Cleaver build up during the fight (own rules), and the mana items (Archangel's, Manamune, Winter's Approach) are about mana, which isn't modelled.
+  - **The number belongs to the item, not the build** (`itemStacks` in the page state, by item name). It's kept through new searches, stages and champion changes, so Mejai's has the same 25 stacks in every build that has it, the optimizer's too: "lock Mejai's, set 25, unlock" lets it compete fairly. Saved in the browser (Eric), like the theme (`src/ui/item-stacks-storage.ts`).
+  - **Stacks are plain stats** (`src/items/item-stacks.ts`), added with the items' own stats in `championStats` before item passives run: Rabadon's multiplies Mejai's AP, Riftmaker turns Heartsteel's health into AP, and Yone's passive doubles Yun Tal's crit chance. (Yone doubles crit before item passives run, which is why it isn't an item passive.)
+  - **Heartsteel's box is health, not stacks:** each proc gives a different amount, and the tooltip shows the total.
+  - **Hubris (Eric):** the AD only lasts 90 s after a takedown; counted as active from 1 stack ("you just got a takedown"), nothing at 0.
+  - **Yun Tal's maximum** is 63 stacks melee, 125 ranged (both 25% crit). The page keeps up to 125, so the number survives switching champion; a melee champion's stats only count 63.
 - **Patch numbers:** Riot now numbers patches by year (26.x in 2026). Data Dragon still uses the old style for the same patch: Data Dragon `16.23.1` = patch 26.23. The site uses the 26.x name.
 
 ## Things we learned from the data
@@ -626,6 +650,11 @@ None right now.
 7. Update CLAUDE.md's scope, NOTES.md (decisions), and the skill-order line on the about page (`src/ui/info-view.ts`).
 
 ## Bugs (bug / cause / fix)
+- **Veigar's "Stacks" box showed on every champion's page (caught in the browser while adding item stacks, Dec 2026).**
+  - Bug: an empty "Stacks" box sat in the champion panel for Katarina, Lux...
+  - Cause: the page hides it with the `hidden` attribute, but `.field { display: flex }` in style.css beats the browser's built-in "hidden = display: none".
+  - Fix: `.field[hidden] { display: none; }`. Checked in headless Chrome: hidden on Katarina, shown on Veigar.
+- **Item stacks were checked in headless Chrome (Dec 2026):** lock Mejai's, type 40 → the box shows 25, the badge shows 25, Katarina's Early R went from 351 to 640, and after a reload the 25 is still there. No console errors.
 - **Minimum stats: the beam missed builds (caught by the new slow test).**
   - Bug: Katarina R, Late, 200 AP + 200 AD: the beam found 3 builds, trying every build found 5. At Full with 300 AP + 300 AD it found 1.
   - Cause: the beam kept its 300 most damaging partial builds. With minimums, most of those (mostly AD, say) pass the best-case check but can never reach both minimums, so the partial builds that could were pushed out.
@@ -741,13 +770,13 @@ Source for every row: the item's wiki page, read through the wiki's item data mo
 | Frozen Heart | checked, irrelevant | Defensive. |
 | Guardian Angel | checked, irrelevant | Defensive. |
 | Guinsoo's Rageblade | modelled | "Wrath": 30 magic on-hit. "Seething Strike": daggers 1-4 give +8% attack speed each (from the next dagger); Phantom Hits (every on-hit effect again, 0.15 s later, at R's %) after daggers 7, 10, 13. `src/items/guinsoos-rageblade.ts`. |
-| Heartsteel | checked, irrelevant | "Colossal Consumption": 1 stack per second near the dummy, procs at 3. Stacks start at 0 when R is cast (Eric, Step 5d-6), so the 3rd comes at 3 s, after the ult. Permanent HP stacks also start at 0. Akali: the proc is an empowered basic attack, and her abilities apply no on-hit. |
+| Heartsteel | modelled | Stacks box (Eric, Dec 2026): the permanent bonus health from its procs, typed as the tooltip shows it; counted as bonus health. `src/items/item-stacks.ts`. "Colossal Consumption" procs during the cast stay irrelevant: 1 stack per second near the dummy, procs at 3, and stacks start at 0 when the cast starts (Eric, Step 5d-6), so no ability lasts long enough with a basic attack after 3 s. |
 | Hexoptics C44 | modelled | +1% basic damage per 50 units (edge to edge), up to 10%. Melee: 0%. Ranged (550+): 10%, only on basic damage (Ezreal's Q). `src/items/hexoptics-c44.ts`. |
 | Hextech Gunblade | checked, irrelevant | Active only. |
 | Hextech Rocketbelt | checked, irrelevant | Active only. |
 | Hollow Radiance | modelled | "Immolate": 15 + 1% bonus HP magic damage every second (2 ticks inside the ult). "Desolate" needs a kill: irrelevant. `src/items/hollow-radiance.ts`. |
 | Horizon Focus | modelled | "Hypershot": ability damage from 600+ units (centred) marks the dummy: +10% damage, the triggering hit included. Melee: never (130 units). Ranged: always. `src/items/horizon-focus.ts`. |
-| Hubris | checked, irrelevant | Needs takedowns (starts at 0 stacks). |
+| Hubris | modelled | Stacks box (Eric, Dec 2026): "Eminence" gives 15 + 3 per stack bonus AD (ranged 10 + 2) for 90 s after a takedown. Counted as active from 1 stack (Eric), nothing at 0. `src/items/item-stacks.ts`. |
 | Hullbreaker | modelled | "Skipper": every 5th on-hit (daggers 5, 10, 15) deals 120% base AD + 5% of Katarina's max HP physical, × R's %. `src/items/hullbreaker.ts`. |
 | Iceborn Gauntlet | modelled | Spellblade, first dagger only: 150% base AD physical. `src/items/iceborn-gauntlet.ts`. |
 | Immortal Shieldbow | checked, irrelevant | Defensive. |
@@ -765,7 +794,7 @@ Source for every row: the item's wiki page, read through the wiki's item data mo
 | Malignance | modelled | "Hatefog": the first ult hit makes a 3 s zone: (60 + 5% AP) / 4 magic damage every 0.25 s (10 ticks inside Katarina's channel, all 12 for Akali's R) and −10 MR from the next hit until the zone ends. "Scorn" (ultimate haste) is irrelevant. `src/items/malignance.ts`. |
 | Manamune | checked, irrelevant | AD from mana, but Katarina has no mana. Its AD stat counts. |
 | Maw of Malmortius | checked, irrelevant | Defensive. |
-| Mejai's Soulstealer | checked, irrelevant | Stacks come from kills, so 0 stacks. Its plain AP stat counts. |
+| Mejai's Soulstealer | modelled | Stacks box (Eric, Dec 2026): "Glory" +5 AP per stack, up to 25, and 10% bonus move speed from 10 stacks. `src/items/item-stacks.ts`. |
 | Mercurial Scimitar | checked, irrelevant | Active only. |
 | Mikael's Blessing | checked, irrelevant | Active only. |
 | Moonstone Renewer | checked, irrelevant | Needs healing allies. |
@@ -783,7 +812,7 @@ Source for every row: the item's wiki page, read through the wiki's item data mo
 | Ravenous Hydra | checked, irrelevant | Cleave hits only other enemies. |
 | Redemption | checked, irrelevant | Active only. |
 | Riftmaker | modelled | "Void Infusion": AP = 2% bonus HP. "Void Corruption": +2% damage per second in combat, up to 8%, starting at 0 when R is cast. `src/items/riftmaker.ts`. |
-| Rod of Ages | modelled | "Timeless" is full (grows with time): +100 HP, +30 AP, and +1 level for her stats (max 18). The level doesn't change R's rank. `src/items/rod-of-ages.ts`. |
+| Rod of Ages | modelled | Stacks box, full (10) by default (Eric, Dec 2026): 10 bonus health and 3 AP per stack, +1 level at 10 stacks (never past 18). The mana does nothing. `src/items/item-stacks.ts`. |
 | Runaan's Hurricane | checked, irrelevant | Ranged champions only (`meleeCannotBuy`). Its bolts hit other enemies: on one dummy only its stats count. |
 | Rylai's Crystal Scepter | checked, irrelevant | Slow. |
 | Serpent's Fang | checked, irrelevant | Reduces shields; the dummy has none. |
@@ -813,6 +842,6 @@ Source for every row: the item's wiki page, read through the wiki's item data mo
 | Winter's Approach | checked, irrelevant | HP from mana, but Katarina has no mana. |
 | Wit's End | modelled | On-hit 45 magic damage. `src/items/wits-end.ts`. |
 | Youmuu's Ghostblade | checked, irrelevant | Move speed; active doesn't count. |
-| Yun Tal Wildarrows | modelled | "Flurry": dagger 1 gives +30% attack speed for daggers 2-15. Crit stacks start at 0 and crit doesn't affect R. `src/items/yun-tal-wildarrows.ts`. |
+| Yun Tal Wildarrows | modelled | "Flurry": dagger 1 gives +30% attack speed for daggers 2-15. "Practice Makes Lethal" crit stacks: stacks box (Eric, Dec 2026), 0.4% crit per stack (ranged 0.2%), up to 25%, in `src/items/item-stacks.ts`; 0 by default. Crit doesn't affect Katarina's R. `src/items/yun-tal-wildarrows.ts`. |
 | Zeke's Convergence | modelled | "Frostfire Tempest": casting R starts a storm: 7.5 magic damage every 0.25 s (10 ticks inside the ult). `src/items/zekes-convergence.ts`. |
 | Zhonya's Hourglass | checked, irrelevant | Active only. |

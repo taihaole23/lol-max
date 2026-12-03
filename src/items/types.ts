@@ -36,7 +36,7 @@ export function insideAura(wielder: Wielder, radius: number, measured: "centred"
 
 // Stat passives run in this order, after the plain item stats are added up.
 // Each step can use what the steps before it produced.
-//   1. "add":      passives that add a stat (Warmog's and Rod of Ages HP, Hexplate's attack and move speed).
+//   1. "add":      passives that add a stat (Warmog's HP, Hexplate's attack and move speed).
 //   2. "convert":  passives that turn one stat into another (Riftmaker HP → AP, Overlord's HP → AD, Sterak's).
 //   3. "adaptive": adaptive force (Swiftmarch). It picks AD or AP by comparing the stats after step 2.
 //   4. "percent":  % increases of a stat (Rabadon's +30% AP). They add to `apPercentBonus`, which
@@ -47,9 +47,6 @@ export type StatStep = (typeof statSteps)[number];
 export type ItemPassive = {
   name: string; // the exact item name, as in the item snapshot
   source: { url: string; patch: string }; // the item's wiki page (listed in the site's sources section)
-
-  // Levels added to the champion's level for their stats (Rod of Ages at full stacks).
-  extraLevels?: number;
 
   // A passive that changes the champion's stats before the cast. It changes `stats` in place.
   stats?: {

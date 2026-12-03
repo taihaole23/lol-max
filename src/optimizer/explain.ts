@@ -1,4 +1,5 @@
 // Everything the site shows for one build: the breakdowns, and how much each item adds.
+import type { ItemStacks } from "../items/item-stacks.ts";
 import type { Item } from "../data/items.ts";
 import type { DamageAbilityKey, PlayableChampionId } from "../data/playable-champions.ts";
 import { breakdown, type Breakdown } from "../simulation/breakdown.ts";
@@ -28,10 +29,11 @@ export function explainBuild(
   rank?: number,
   ability?: DamageAbilityKey,
   stacks = 0, // Veigar's passive stacks (championStats)
+  itemStacks: ItemStacks = {}, // the user's stacks on items like Mejai's
 ): BuildExplanation {
-  const totalOf = (build: Item[]) => breakdown(simulateBuild(champion, level, build, target, rank, ability, stacks).events).total;
+  const totalOf = (build: Item[]) => breakdown(simulateBuild(champion, level, build, target, rank, ability, stacks, itemStacks).events).total;
 
-  const result = breakdown(simulateBuild(champion, level, items, target, rank, ability, stacks).events);
+  const result = breakdown(simulateBuild(champion, level, items, target, rank, ability, stacks, itemStacks).events);
   const noItemsDamage = totalOf([]);
   const marginal = items.map((item) => ({
     item,
@@ -39,7 +41,7 @@ export function explainBuild(
   }));
   const sumOfMarginals = marginal.reduce((sum, m) => sum + m.damage, 0);
 
-  const crit = critTotals(champion, level, items, target, rank, ability, stacks);
+  const crit = critTotals(champion, level, items, target, rank, ability, stacks, itemStacks);
 
   return {
     breakdown: result,

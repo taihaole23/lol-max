@@ -6,7 +6,7 @@
 import { test, expect } from "vitest";
 import { noConstraints } from "../../src/optimizer/constraints.ts";
 import { beamSearch, everyBuildSearch } from "../../src/optimizer/search.ts";
-import { abilityCases, enemyTypes, presetInput, summary } from "./helpers.ts";
+import { abilityCases, dataOnlyCases, enemyTypes, presetInput, summary } from "./helpers.ts";
 
 const runSlow = import.meta.env.npm_lifecycle_event === "test:slow";
 const minutes = 60_000;
@@ -23,6 +23,19 @@ for (const { champion, ability, name } of abilityCases) {
       expect(summary(beamSearch(input, 300))).toEqual(summary(beamSearch(input, 5000)));
     }, 10 * minutes);
   }
+}
+
+// The filter check for the data-only champions (npm test runs it for the engine champions,
+// search-checks.test.ts). Their beam is checked above, with every other ability.
+for (const { champion, ability, name } of dataOnlyCases) {
+  test.runIf(runSlow)(`${name}: Early and Mid give the same top 5 with and without the filter`, () => {
+    for (const stage of ["early", "mid"] as const) {
+      for (const enemyType of enemyTypes) {
+        const input = presetInput(enemyType, stage, "tier2", ability, champion);
+        expect(summary(everyBuildSearch({ ...input, useFilter: false }))).toEqual(summary(everyBuildSearch(input)));
+      }
+    }
+  }, 10 * minutes);
 }
 
 // Minimum stats: the beam drops partial builds that can't reach a minimum any more (a best-case

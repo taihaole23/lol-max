@@ -2,6 +2,7 @@
 // so an item added on a future patch can't be skipped by accident.
 import { test, expect } from "vitest";
 import { items, getItem } from "../src/data/items.ts";
+import { stackingItems } from "../src/items/item-stacks.ts";
 import { itemPassives } from "../src/items/index.ts";
 // "?raw" is a Vite feature: it loads the file's text as a plain string.
 import notes from "../NOTES.md?raw";
@@ -51,8 +52,8 @@ test("every coded item is marked 'modelled' (or 'to model' if only part of it is
   }
 });
 
-test("every item marked 'modelled' has a coded passive", () => {
-  const coded = new Set(itemPassives.map((p) => p.name));
+test("every item marked 'modelled' has a coded passive (or a stacks box, src/items/item-stacks.ts)", () => {
+  const coded = new Set([...itemPassives, ...stackingItems].map((p) => p.name));
   for (const [name, status] of checklist) {
     if (status === "modelled") expect(coded.has(name), name).toBe(true);
   }

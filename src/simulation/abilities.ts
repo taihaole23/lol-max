@@ -51,6 +51,18 @@ const abilitiesOf: Record<PlayableChampionId, ChampionAbilities> = {
   caitlyn: fromSpecs("caitlyn"),
   veigar: fromSpecs("veigar"),
   ezreal: fromSpecs("ezreal"),
+  alistar: fromSpecs("alistar"),
+  jarvaniv: fromSpecs("jarvaniv"),
+  lissandra: fromSpecs("lissandra"),
+  nocturne: fromSpecs("nocturne"),
+  olaf: fromSpecs("olaf"),
+  rakan: fromSpecs("rakan"),
+  neeko: fromSpecs("neeko"),
+  orianna: fromSpecs("orianna"),
+  quinn: fromSpecs("quinn"),
+  sona: fromSpecs("sona"),
+  soraka: fromSpecs("soraka"),
+  vex: fromSpecs("vex"),
 };
 
 // The cast for any damaging ability. The rank must already be checked (checkAbilityRank).

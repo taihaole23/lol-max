@@ -32,7 +32,6 @@ import { overlordsBloodmail } from "./overlords-bloodmail.ts";
 import { rabadonsDeathcap } from "./rabadons-deathcap.ts";
 import { rapidFirecannon } from "./rapid-firecannon.ts";
 import { riftmaker } from "./riftmaker.ts";
-import { rodOfAges } from "./rod-of-ages.ts";
 import { shadowflame } from "./shadowflame.ts";
 import { spearOfShojin } from "./spear-of-shojin.ts";
 import { statikkShiv } from "./statikk-shiv.ts";
@@ -82,7 +81,6 @@ export const itemPassives: readonly ItemPassive[] = [
   rabadonsDeathcap,
   rapidFirecannon,
   riftmaker,
-  rodOfAges,
   shadowflame,
   spearOfShojin,
   statikkShiv,

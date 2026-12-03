@@ -7,7 +7,9 @@ import { garen } from "../data/garen.ts";
 import { katarina } from "../data/katarina.ts";
 import { yone } from "../data/yone.ts";
 import { PATCH } from "../data/patch.ts";
+import { playableChampions, type ChampionKit } from "../data/playable-champions.ts";
 import { sourceGroups } from "../data/sources.ts";
+import { stackingItems } from "../items/item-stacks.ts";
 import { sunderedSkyData } from "../items/sundered-sky.ts";
 import { legendaryPool } from "../optimizer/item-pool.ts";
 import { searchSettings } from "../optimizer/search.ts";
@@ -18,6 +20,22 @@ const e = katarina.shunpo;
 const akaliR = akali.perfectExecution;
 const yonePassive = yone.critPassive;
 const judgment = garen.judgment;
+const kits: ChampionKit[] = Object.values(playableChampions);
+
+// "R, then Q, then E, then W: Katarina, Akali (...)": champions grouped by skill order, read from
+// each data file's skillOrder, so a new champion shows up here by itself.
+function skillOrdersText(): string {
+  const groups = new Map<string, string[]>();
+  for (const kit of kits) {
+    const order = kit.skillOrder.priority.map((k) => k.toUpperCase()).join(" > ");
+    groups.set(order, [...(groups.get(order) ?? []), kit.name]);
+  }
+  return [...groups].map(([order, names]) => `${order}: ${names.join(", ")}`).join("; ");
+}
+
+// "Lux, Caitlyn (...)": the ranged champions, read from each data file's rangeType.
+const rangedNames = kits.filter((kit) => kit.rangeType.type === "ranged").map((kit) => kit.name).join(", ");
+
 const percents = (list: readonly number[]) => list.map((x) => `${Math.round(x * 100)}`).join(" / ") + "%";
 
 export function rulesHtml(): string {
@@ -121,12 +139,12 @@ export function rulesHtml(): string {
         the dummy's health (Shadowflame, Kraken Slayer, Blade of the Ruined King) all use it.</li>
       <li><strong>Ranks follow the game's rules:</strong> Q, W and E can reach rank 1 to 5 at levels 1, 3, 5, 7
         and 9, R reaches rank 1 to 3 at levels 6, 11 and 16, and all ranks together can't be more than the level.
-        The stage presets level each champion the usual way: R whenever possible, then max Q, then E, then W
-        (Yone: then W, then E; Garen and Lux: max E, then Q, then W; Veigar: max Q, then W, then E).</li>
+        The stage presets level each champion the usual way: R whenever possible, then max the next ability in
+        their order, and so on (${skillOrdersText()}).</li>
       <li><strong>Veigar's passive stacks</strong> (Phenomenal Evil, +1 AP each) are a box you can edit. The stage
         presets fill in 50, 125, 200 and 300 stacks.</li>
-      <li><strong>Travel time is ignored:</strong> missiles land the moment they're cast (Veigar's W still lands
-        after its 1.2 s delay).</li>
+      <li><strong>Travel time is ignored:</strong> missiles and dashes land the moment they're cast (Veigar's W still
+        lands after its 1.2 s delay, Rakan's W after its 0.35 s delay).</li>
       <li><strong>No runes</strong> (planned for version 2).</li>
     </ul>
 
@@ -134,7 +152,7 @@ export function rulesHtml(): string {
     <ul>
       <li>Item actives don't count.</li>
       <li>Combat starts when R is cast (Katarina) or when the first hit lands. Melee champions stand right
-        next to the dummy. Ranged champions (Lux, Caitlyn, Veigar, Ezreal) stand at their attack range, so items
+        next to the dummy. Ranged champions (${rangedNames}) stand at their attack range, so items
         with an aura only count if the dummy is inside it: Sunfire Aegis and Hollow Radiance (325 units) and
         Unending Despair (650) never reach it; Abyssal Mask (700, measured to the dummy's edge) reaches it from
         550 but not from Caitlyn's 650.</li>
@@ -143,8 +161,14 @@ export function rulesHtml(): string {
       <li>Items that work on your ultimate (Malignance, Zeke's Convergence, Experimental Hexplate) only count for R.
         For Katarina, Spellblade procs on R (first dagger) and on E's hit; her Q applies no on-hit effects, so it
         never procs.</li>
-      <li>Stacks that fill up on their own (Rod of Ages, Energized, Dead Man's Plate) are full when R is cast.
-        Stacks earned by fighting (in-combat stacks, Mejai's) start at 0 and may build up during the cast.</li>
+      <li>Stacks that fill up on their own (Energized, Dead Man's Plate) are full when R is cast.
+        Stacks earned by fighting (in-combat stacks like Liandry's) start at 0 and may build up during the cast.</li>
+      <li><strong>Item stacks you set:</strong> ${stackingItems.map((i) => i.name).join(", ")} keep stacks for the
+        whole game. Click the item in a slot to type how many it has. Rod of Ages and Yun Tal start full (10 and
+        63, or 125 ranged); the others start at 0. The number is kept for that
+        item in every build, the optimizer's too, and remembered in this browser. Heartsteel's box is the bonus
+        health from the tooltip. Hubris's attack damage only lasts 90 s after a takedown; with 1 or more stacks
+        it's counted as active (you just got a takedown).</li>
       <li>A few timings the wiki doesn't state (like exactly when the first dagger lands) are our best guess
         until they're measured in the game's Practice Tool.</li>
     </ul>

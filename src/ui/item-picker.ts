@@ -18,9 +18,20 @@ export type PickerOptions = {
   onLock: (name: string) => void;
   onUnlock: () => void;
   onBan: (name: string) => void;
+  // Only for items with stacks (Mejai's...): a "Stacks" box under the item. Changing it keeps the
+  // picker open, so you can see the build update behind it.
+  stacks?: PickerStacks;
   // The dummy's slots use the same picker, but there's nothing to lock or ban: the slot's item
   // can only be removed, and picking an item just puts it in.
   forDummy?: boolean;
+};
+
+export type PickerStacks = {
+  label: string; // "Glory stacks"
+  value: number;
+  max: number | null; // null = no limit
+  // null = the box was emptied. Returns the number actually kept (40 Mejai's stacks → 25), shown in the box.
+  onChange: (value: number | null) => number;
 };
 
 let closeOpenPicker: (() => void) | null = null;
@@ -48,6 +59,13 @@ export function openItemPicker(o: PickerOptions): void {
           : `<button type="button" data-action="lock">Lock in</button>`
       }
       <button type="button" class="danger" data-action="ban">Ban</button>`;
+  const s = o.stacks;
+  const stacksHtml = !s
+    ? ""
+    : `<label class="picker-stacks">
+        <span>${escapeHtml(s.label)}${s.max === null ? "" : ` (0 to ${s.max})`}</span>
+        <input type="number" min="0" ${s.max === null ? "" : `max="${s.max}"`} step="1" inputmode="numeric" value="${s.value}" />
+      </label>`;
   const currentHtml = !o.current
     ? ""
     : `<div class="picker-current">
@@ -57,7 +75,7 @@ export function openItemPicker(o: PickerOptions): void {
           <span class="picker-current-name">${escapeHtml(o.current.item.name)}</span>
         </div>
         <div class="picker-current-actions">${currentActions}</div>
-      </div>`;
+      </div>${stacksHtml}`;
   const hint = o.forDummy
     ? "Pick the item the dummy has in this slot."
     : "Pick an item to lock it into this slot. The optimizer fills the rest.";
@@ -74,6 +92,12 @@ export function openItemPicker(o: PickerOptions): void {
   document.body.append(panel);
 
   const grid = panel.querySelector<HTMLDivElement>(".picker-grid")!;
+  // "change" = Enter or leaving the box (not every key), like every number box on the page.
+  const stacksBox = panel.querySelector<HTMLInputElement>(".picker-stacks input");
+  stacksBox?.addEventListener("change", () => {
+    const typed = stacksBox.value.trim() === "" ? null : Number(stacksBox.value);
+    if (o.stacks) stacksBox.value = String(o.stacks.onChange(typed));
+  });
   const search = panel.querySelector<HTMLInputElement>(".picker-search")!;
 
   function drawGrid(): void {

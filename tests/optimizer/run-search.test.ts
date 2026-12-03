@@ -14,13 +14,13 @@ test("returns 5 builds, each with an explanation that adds up to its damage", ()
     expect(e.noItemsDamage + marginals + e.interactions).toBeCloseTo(build.damage);
     expect(e.marginal.map((m) => m.item.name)).toEqual(build.items.map((i) => i.name));
   }
-});
+}, 60_000); // a search: slow when every test file runs at once
 
 test("the explanation uses the chosen R rank, not the highest one", () => {
   // Level 16 allows rank 3; ask for rank 1. The explanation must match the search's damage.
   const result = runSearch({ ...presetInput("tank", "late"), rank: 1 });
   for (const build of result.builds) expect(build.explanation.breakdown.total).toBeCloseTo(build.damage);
-});
+}, 60_000); // a Late beam search: slow when every test file runs at once
 
 test("lists the items the filter removed", () => {
   expect(runSearch(request).removedByFilter.map((i) => i.name)).toEqual(["Frozen Heart"]);

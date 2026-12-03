@@ -6,12 +6,24 @@
 // listed in src/simulation/abilities.ts. NOTES.md has the full checklist ("Adding a champion").
 import type { AbilitySpec } from "../simulation/ability-spec.ts";
 import { akali } from "./akali.ts";
+import { alistar } from "./alistar.ts";
 import { caitlyn } from "./caitlyn.ts";
 import { ezreal } from "./ezreal.ts";
 import { garen } from "./garen.ts";
+import { jarvaniv } from "./jarvaniv.ts";
 import { katarina } from "./katarina.ts";
+import { lissandra } from "./lissandra.ts";
 import { lux } from "./lux.ts";
+import { neeko } from "./neeko.ts";
+import { nocturne } from "./nocturne.ts";
+import { olaf } from "./olaf.ts";
+import { orianna } from "./orianna.ts";
+import { quinn } from "./quinn.ts";
+import { rakan } from "./rakan.ts";
+import { sona } from "./sona.ts";
+import { soraka } from "./soraka.ts";
 import { veigar } from "./veigar.ts";
+import { vex } from "./vex.ts";
 import { yone } from "./yone.ts";
 
 // Every champion has these 4 ability keys.
@@ -72,6 +84,18 @@ export const playableChampions = {
   caitlyn,
   veigar,
   ezreal,
+  alistar,
+  jarvaniv,
+  lissandra,
+  nocturne,
+  olaf,
+  rakan,
+  neeko,
+  orianna,
+  quinn,
+  sona,
+  soraka,
+  vex,
 } satisfies Record<string, ChampionKit>;
 
 // "katarina" | "akali" | ...
@@ -98,6 +122,18 @@ export const modelledAbilities: Record<PlayableChampionId, readonly DamageAbilit
   caitlyn: ["q", "e", "r"],
   veigar: ["q", "w", "r"],
   ezreal: ["q", "w", "e", "r"],
+  alistar: ["q", "w", "e"],
+  jarvaniv: ["q", "e", "r"],
+  lissandra: ["q", "w", "e", "r"],
+  nocturne: ["q", "e", "r"],
+  olaf: ["q", "e"],
+  rakan: ["q", "w", "r"],
+  neeko: ["q", "e", "r"],
+  orianna: ["q", "w", "e", "r"],
+  quinn: ["q", "e", "r"],
+  sona: ["q", "r"],
+  soraka: ["q", "e"],
+  vex: ["q", "w", "e", "r"],
 };
 
 // Abilities that deal no damage by themselves, with the reason the page shows instead of "coming soon".
@@ -132,6 +168,38 @@ export const noDamageAbilities: Record<PlayableChampionId, Partial<Record<Abilit
     e: "Event Horizon only creates a cage that stuns enemies who touch its edge.",
   },
   ezreal: {},
+  alistar: {
+    r: "Unbreakable Will only cleanses Alistar and reduces the damage he takes.",
+  },
+  jarvaniv: {
+    w: "Golden Aegis only slows nearby enemies and shields Jarvan IV.",
+  },
+  lissandra: {},
+  nocturne: {
+    w: "Shroud of Darkness only gives Nocturne attack speed and a spell shield.",
+  },
+  olaf: {
+    w: "Tough It Out only gives Olaf attack speed and a shield.",
+    r: "Ragnarok only gives Olaf armor, magic resist and attack damage, and makes him immune to crowd control.",
+  },
+  rakan: {
+    e: "Battle Dance only shields an ally and dashes Rakan to them.",
+  },
+  // Neeko's W is "coming soon": its damage is on her empowered basic attack (tier 2).
+  neeko: {},
+  orianna: {},
+  quinn: {
+    w: "Heightened Senses only gives Quinn attack speed, move speed and sight. Her passive (Harrier) isn't modelled.",
+  },
+  sona: {
+    w: "Aria of Perseverance only heals and shields Sona and an ally.",
+    e: "Song of Celerity only gives Sona and her allies move speed.",
+  },
+  soraka: {
+    w: "Astral Infusion only heals an ally.",
+    r: "Wish only heals Soraka and her allies.",
+  },
+  vex: {},
 };
 
 // The champion's range type and how far from the dummy she stands (src/items/types.ts, Wielder).

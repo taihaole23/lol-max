@@ -1,6 +1,7 @@
 // What the user picks for the champion: their level, which ability to calculate and its rank, and how
 // many legendary item slots to fill. A game stage is just a preset that fills these in; the user
 // can change each one afterwards.
+import type { ItemStacks } from "../items/item-stacks.ts";
 import { championLevels, inventory } from "../data/game-rules.ts";
 import type { DamageAbilityKey, PlayableChampionId } from "../data/playable-champions.ts";
 import { stages, type StageName } from "../data/stages.ts";
@@ -14,6 +15,7 @@ export type ChampionSetup = {
   rank: number; // that ability's rank
   itemCount: number; // legendary items only; boots get their own slot on top
   stacks?: number; // the champion's passive stacks (Veigar's Phenomenal Evil). Default 0.
+  itemStacks?: ItemStacks; // the user's stacks on items like Mejai's (src/items/item-stacks.ts). Default: none.
 };
 
 // The preset for a stage: its level, the ability's rank in the usual skill order at that level

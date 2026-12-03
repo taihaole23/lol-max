@@ -237,6 +237,7 @@ body:has(.page-champion) .topbar::before, body:has(.page-home) .topbar::before {
 
 /* ---------- Form pieces ---------- */
 .field { display: flex; flex-direction: column; gap: var(--s2); margin-bottom: var(--s4); min-width: 0; }
+.field[hidden] { display: none; } /* `display: flex` above would otherwise beat the hidden attribute (Veigar's stacks box showed for everyone) */
 .field-label { font-size: 0.78rem; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
 .field-hint { font-size: 0.8rem; font-weight: 400; color: var(--faint); letter-spacing: 0; margin-left: var(--s2); }
 p.field-hint { margin: var(--s3) 0 0; }
@@ -518,6 +519,12 @@ body:has(.page-home) .site-footer { position: relative; border-top-color: transp
   position: absolute; left: -6px; top: -6px; width: 20px; height: 20px; padding: 3px;
   background: var(--gold); fill: #1a1405; border-radius: var(--r-sm); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
 }
+/* Item stacks (Mejai's: 25), bottom right like the in-game stack count. */
+.slot-stacks {
+  position: absolute; right: 3px; bottom: 3px; min-width: 18px; padding: 0 4px; border-radius: var(--r-sm);
+  background: rgba(0, 0, 0, 0.78); color: #fff; font-size: 0.72rem; font-weight: 800; line-height: 18px;
+  text-align: center; font-variant-numeric: tabular-nums; pointer-events: none;
+}
 .slot-ban {
   position: absolute; right: -7px; top: -7px; width: 22px; height: 22px; padding: 0; line-height: 1;
   border-radius: var(--r-sm); font-size: 0.9rem; font-weight: 800; color: #fff;
@@ -704,6 +711,8 @@ body:has(.page-home) .site-footer { position: relative; border-top-color: transp
 .picker-current-actions { display: flex; gap: var(--s1); }
 .picker-current-actions button { padding: var(--s1) var(--s3); font-size: 0.85rem; font-weight: 700; }
 .picker-current-actions .danger { color: #ff7a8c; border-color: rgba(224, 69, 95, 0.4); }
+.picker-stacks { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); margin: calc(-1 * var(--s1)) 0 var(--s3); padding: 0 var(--s3); font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+.picker-stacks input { width: 90px; height: 34px; padding: 0 var(--s2); text-align: right; }
 .picker-search { width: 100%; height: 40px; padding: 0 var(--s3); margin-bottom: var(--s3); }
 .picker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: var(--s2); max-height: 300px; overflow-y: auto; padding: 2px; }
 .picker-item { padding: 2px; border-radius: var(--r-sm); line-height: 0; aspect-ratio: 1; }

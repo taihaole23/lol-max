@@ -85,7 +85,7 @@ function prepare(input: SearchInput) {
     // Looking for a stat's peak: only the stat matters, so the (slow) simulation is skipped.
     if (input.peakOf) return { items, damage: 0, gold, score: statsOf(items)[input.peakOf] };
 
-    const events = simulateBuild(input.champion, input.level, items, input.target, input.rank, input.ability, input.stacks ?? 0).events;
+    const events = simulateBuild(input.champion, input.level, items, input.target, input.rank, input.ability, input.stacks ?? 0, input.itemStacks).events;
     let damage = 0;
     for (const event of events) damage += event.amount;
     if (peaks.size > 0) return { items, damage, gold, score: balancedScore(statsOf(items)) };
@@ -93,7 +93,7 @@ function prepare(input: SearchInput) {
   }
 
   // ---- Minimum stats ----
-  const statsOf = (items: Item[]) => panelStats(input.champion, input.level, items, input.ability, input.stacks ?? 0);
+  const statsOf = (items: Item[]) => panelStats(input.champion, input.level, items, input.ability, input.stacks ?? 0, input.itemStacks);
   const limited = statsWithMinimum(minStats);
 
   // Does a finished build reach every minimum? (Always true with no minimums.)

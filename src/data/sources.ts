@@ -12,6 +12,7 @@ import { garen } from "./garen.ts";
 import { yone } from "./yone.ts";
 import { kitOf, playableChampions, type AbilityKey, type PlayableChampionId } from "./playable-champions.ts";
 import { itemPassives } from "../items/index.ts";
+import { stackingItems } from "../items/item-stacks.ts";
 
 export type Source = { label: string; url: string; patch: string };
 export type SourceGroup = { title: string; sources: Source[] };
@@ -135,6 +136,7 @@ export const sourceGroups: SourceGroup[] = [
   },
   {
     title: "Item passives (one wiki page per hand-coded item)",
-    sources: unique([...itemPassives].sort((a, b) => a.name.localeCompare(b.name)).map((p) => named(p.name, p.source))),
+    // Items with a stacks box (Mejai's...) too. Yun Tal is in both lists; its page shows once.
+    sources: unique([...itemPassives, ...stackingItems].sort((a, b) => a.name.localeCompare(b.name)).map((p) => named(p.name, p.source))),
   },
 ];

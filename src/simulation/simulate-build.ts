@@ -8,6 +8,7 @@
 // Sundered Sky: a real basic attack (Garen's Q) always crits, for 80% of the usual crit damage
 // (src/items/sundered-sky.ts). Its crit replaces the normal one, so the build's crit chance doesn't
 // matter then.
+import type { ItemStacks } from "../items/item-stacks.ts";
 import type { Item } from "../data/items.ts";
 import { rangeOf, type DamageAbilityKey, type PlayableChampionId } from "../data/playable-champions.ts";
 import { effectsFor } from "../items/index.ts";
@@ -58,15 +59,17 @@ function prepare(
   rank: number,
   ability: DamageAbilityKey,
   stacks: number,
+  itemStacks: ItemStacks,
 ): Run {
   // The rank comes from the champion's own level, not Rod of Ages' extra level.
   checkAbilityRank(level, ability, rank);
-  return { champion, ability, rank, items, target, attacker: championStats(champion, level, items, ability, stacks) };
+  return { champion, ability, rank, items, target, attacker: championStats(champion, level, items, ability, stacks, itemStacks) };
 }
 
 // `rank` and `ability` are default parameters: leave them out and it's R at the highest
 // rank the level allows. The site always passes the ability and rank the user picked.
 // `stacks`: the champion's passive stacks (Veigar's Phenomenal Evil), 0 for everyone else.
+// `itemStacks`: the user's stacks on items like Mejai's (src/items/item-stacks.ts).
 export function simulateBuild(
   champion: PlayableChampionId,
   level: number,
@@ -75,8 +78,9 @@ export function simulateBuild(
   rank: number = rRankAtLevel(level),
   ability: DamageAbilityKey = "r",
   stacks = 0,
+  itemStacks: ItemStacks = {},
 ): SimulationResult {
-  const run = prepare(champion, level, items, target, rank, ability, stacks);
+  const run = prepare(champion, level, items, target, rank, ability, stacks, itemStacks);
   if (sunderedSkyCrits(run)) return runOnce(withSunderedSkyCrit(run), true);
   const chance = abilityCanCrit(champion, ability) ? run.attacker.critChance : 0;
   // The peak: a crit if the build can crit at all, otherwise the normal cast.
@@ -92,9 +96,10 @@ export function critTotals(
   rank: number = rRankAtLevel(level),
   ability: DamageAbilityKey = "r",
   stacks = 0,
+  itemStacks: ItemStacks = {},
 ): CritTotals | undefined {
   if (!abilityCanCrit(champion, ability)) return undefined;
-  const run = prepare(champion, level, items, target, rank, ability, stacks);
+  const run = prepare(champion, level, items, target, rank, ability, stacks, itemStacks);
   const total = (result: SimulationResult) => result.events.reduce((sum, e) => sum + e.amount, 0);
   if (sunderedSkyCrits(run)) {
     const crit = total(runOnce(withSunderedSkyCrit(run), true));

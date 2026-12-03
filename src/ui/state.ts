@@ -7,6 +7,7 @@ import { championLevels, ultimateRanks } from "../data/game-rules.ts";
 import { getItem, type Item } from "../data/items.ts";
 import { isModelled, kitOf, playableChampions, type AbilityKey, type PlayableChampionId } from "../data/playable-champions.ts";
 import { stages, type StageName } from "../data/stages.ts";
+import { clampStacks, stackingItem, type ItemStacks } from "../items/item-stacks.ts";
 import type { BootsSetting } from "../optimizer/item-pool.ts";
 import type { SearchRequest } from "../optimizer/messages.ts";
 import { constraintProblem, type BuildConstraints } from "../optimizer/constraints.ts";
@@ -49,6 +50,9 @@ export type PageState = {
   // in (Eric: Early 50, Mid 125, Late 200, Full 300) and the user can type over it. 0 for champions
   // without such a passive (and ignored for them).
   stacks: number;
+  // The user's stacks on items like Mejai's (src/items/item-stacks.ts), by item name. Missing = 0.
+  // Kept when the build, stage or champion changes, and saved in the browser (item-stacks-storage.ts).
+  itemStacks: ItemStacks;
   // The user's conditions on the build. locked[i] = the item locked into item slot i
   // (null = the optimizer chooses). Banned items are left out of every search.
   locked: (string | null)[];
@@ -80,6 +84,7 @@ export function initialState(): PageState {
     typedDummyStats: noTypedStats,
     dummyHealthPercent: 100,
     stacks: 0,
+    itemStacks: {},
     locked: [],
     lockedBoots: null,
     banned: [],
@@ -104,7 +109,10 @@ export function championSetup(state: PageState): ChampionSetup | null {
   const rank = state.ranks[ability];
   if (rank < 1) return null;
   const stacks = kitOf(state.champion).stackPassive ? { stacks: state.stacks } : {};
-  return { champion: state.champion, level: state.level, ability, rank, itemCount: state.itemCount, ...stacks };
+  // Only numbers the user set are sent (an item left out has its default), so a page where nothing
+  // was typed asks the same question as before.
+  const items = Object.keys(state.itemStacks).length > 0 ? { itemStacks: state.itemStacks } : {};
+  return { champion: state.champion, level: state.level, ability, rank, itemCount: state.itemCount, ...stacks, ...items };
 }
 
 // The stage preset's stacks for a champion with a stack passive (Veigar), 0 for everyone else.
@@ -245,6 +253,21 @@ export function applyStage(state: PageState, stage: StageName): PageState {
     typedDummyStats: noTypedStats,
     stacks: presetStacks(state.champion, stage),
   };
+}
+
+// Typing in an item's stacks box (Mejai's...). A whole number from 0 up to the item's maximum; an empty
+// box goes back to the item's default (0, or the maximum for Rod of Ages and Yun Tal). The maximum is the bigger of the melee and ranged ones (Yun Tal: 63 / 125), so the
+// number survives switching champion; each champion's stats only count up to their own maximum.
+export function setItemStacks(state: PageState, itemName: string, value: number | null): PageState {
+  const item = stackingItem(itemName);
+  if (!item) return state;
+  if (value === null) {
+    const { [itemName]: _removed, ...rest } = state.itemStacks;
+    return { ...state, itemStacks: rest };
+  }
+  const typed = value;
+  const stacks = Math.max(clampStacks(item, typed, false), clampStacks(item, typed, true));
+  return { ...state, itemStacks: { ...state.itemStacks, [itemName]: stacks } };
 }
 
 // Typing in the stacks box (Veigar). A whole number, 0 or more; an empty box goes back to the preset.

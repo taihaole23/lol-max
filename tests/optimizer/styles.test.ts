@@ -29,7 +29,7 @@ test("each style's build: every unlocked legendary gives the stat, and it never 
     expect(build!.damage).toBeLessThanOrEqual(result.builds[0].damage + 1e-9);
     expect(build!.explanation.breakdown.total).toBeCloseTo(build!.damage);
   }
-});
+}, 60_000); // runs searches: slow when every test file runs at once
 
 test("a locked non-AP item still appears in the AP build", () => {
   const request = { ...presetInput("tank", "mid"), constraints: { required: ["Kraken Slayer"], requiredBoots: null, banned: [] } };

@@ -130,5 +130,6 @@ export function specRule(spec: AbilitySpec): string {
   const after = `plus item effects up to ${simulationRules.oneHitWindowSeconds} s after`;
   const last = Math.max(...spec.hits.map((h) => h.time));
   if (spec.hits.length === 1) return last === 0 ? `One hit, ${after} it.` : `One hit, landing ${last} s after the cast, ${after} it.`;
+  if (last === 0) return `${spec.hits.length} hits at once, ${after} them.`; // Vex's R + its recast
   return `${spec.hits.length} hits over ${last} s, ${after} the last one.`;
 }

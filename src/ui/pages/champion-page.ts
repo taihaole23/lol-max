@@ -18,6 +18,7 @@ import {
   noDamageAbilities,
   playableChampions,
   kitOf,
+  rangeOf,
   type AbilityKey,
 } from "../../data/playable-champions.ts";
 import { stages, type StageName } from "../../data/stages.ts";
@@ -31,7 +32,9 @@ import { panelStatInfo, panelStats, type PanelStat } from "../../stats/stat-pane
 import { statIconHtml } from "../stat-icons.ts";
 import { byId, escapeHtml, readNumber } from "../html.ts";
 import { iconPath, itemIconHtml } from "../icons.ts";
-import { closeItemPicker, openItemPicker } from "../item-picker.ts";
+import { closeItemPicker, openItemPicker, type PickerStacks } from "../item-picker.ts";
+import { loadItemStacks, saveItemStacks } from "../item-stacks-storage.ts";
+import { stackingItem, stacksFor } from "../../items/item-stacks.ts";
 import { progressLabel } from "../progress.ts";
 import { countTo, showText } from "../count-up.ts";
 import { alwaysCrits, alwaysCritTitle, neverCrits, breakdownHtml, buildAt, topBuildsHtml } from "../results-view.ts";
@@ -41,7 +44,8 @@ import { landGapMs, rollingAllowed, rollingSlotHtml, setRollPools, startRolling,
 import * as actions from "../state.ts";
 import type { PageState, SlotContent } from "../state.ts";
 
-let state: PageState = actions.initialState();
+// Item stacks (Mejai's...) come back from the last visit (item-stacks-storage.ts).
+let state: PageState = { ...actions.initialState(), itemStacks: loadItemStacks() };
 
 // The two questions the current inputs ask: the quick one (locked items + 1 + boots) and the full one.
 const quickRequest = () => actions.quickSearchRequest(state);
@@ -413,7 +417,7 @@ function renderMinStats(): void {
 // The grey hint in each empty minimum box: the stat of the build being shown, so you can see
 // how far a build is from a number before typing it.
 function renderMinStatHints(items: Item[] | undefined): void {
-  const stats = items ? panelStats(state.champion, state.level, items, state.ability, state.stacks) : null;
+  const stats = items ? panelStats(state.champion, state.level, items, state.ability, state.stacks, state.itemStacks) : null;
   for (const info of panelStatInfo) {
     byId<HTMLInputElement>(`min-${info.key}`).placeholder = stats ? shownStat(info.key, stats[info.key]) : "";
   }
@@ -445,6 +449,31 @@ let rollKey: string | null = null;
 let reveal: { result: SearchResult; start: number; done: boolean } | null = null;
 let lastSlotsHtml = ""; // what's in the item slots right now (to skip identical redraws)
 
+// The small number on an item with stacks (Mejai's: 25), like in game. Nothing at 0.
+function stacksBadge(item: Item): string {
+  const stacking = stackingItem(item.name);
+  const stacks = stacking ? stacksFor(stacking, state.itemStacks, rangeOf(state.champion).ranged) : 0;
+  return stacks > 0 ? `<span class="slot-stacks" aria-hidden="true">${stacks}</span>` : "";
+}
+
+// The "Stacks" box in the picker, for an item that has one (Mejai's, Heartsteel, Hubris, Yun Tal).
+function pickerStacks(item: Item | undefined): PickerStacks | undefined {
+  const stacking = item && stackingItem(item.name);
+  if (!stacking) return undefined;
+  const ranged = rangeOf(state.champion).ranged;
+  const max = stacking.max(ranged);
+  return {
+    label: stacking.label,
+    value: stacksFor(stacking, state.itemStacks, ranged),
+    max,
+    onChange: (value) => {
+      update((s) => actions.setItemStacks(s, stacking.name, value));
+      saveItemStacks(state.itemStacks);
+      return stacksFor(stacking, state.itemStacks, ranged);
+    },
+  };
+}
+
 // One item slot: the item (locked or the optimizer's pick), or empty. Clicking opens the picker;
 // an optimizer pick also gets a small × to ban it straight away.
 function slotHtml(slotId: string, content: SlotContent, placeholder: string, label: string): string {
@@ -457,7 +486,7 @@ function slotHtml(slotId: string, content: SlotContent, placeholder: string, lab
     <div class="slot-wrap">
       <button type="button" class="slot filled${locked ? " locked" : ""}" data-slot="${slotId}"
         aria-label="${label}: ${escapeHtml(item.name)}${locked ? " (locked)" : ""}. Click to change">
-        ${itemIconHtml(item, 56)}${locked ? lockIcon : ""}
+        ${itemIconHtml(item, 56)}${locked ? lockIcon : ""}${stacksBadge(item)}
       </button>
       ${ban}
     </div>`;
@@ -744,6 +773,7 @@ function openSlotPicker(anchor: HTMLElement, slotId: string): void {
     items: lockableLegendaries(state.champion).filter((i) => !banned.has(i.name)).sort(byName),
     unavailable,
     current: slotItems[slot] ?? null,
+    stacks: pickerStacks(slotItems[slot]?.item),
     onLock: (name) => update((s) => actions.lockItem(s, slot, name)),
     onUnlock: () => update((s) => actions.unlockSlot(s, slot)),
     onBan: (name) => update((s) => actions.banItem(s, name)),
