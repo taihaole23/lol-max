@@ -30,7 +30,8 @@ export type PickerStacks = {
   label: string; // "Glory stacks"
   value: number;
   max: number | null; // null = no limit
-  // null = the box was emptied. Returns the number actually kept (40 Mejai's stacks → 25), shown in the box.
+  defaultValue: number; // what the Reset button puts back (Rod of Ages: 10, Mejai's: 0)
+  // null = the box was emptied, or Reset was clicked: back to the default. Returns the number actually kept (40 Mejai's stacks → 25), shown in the box.
   onChange: (value: number | null) => number;
 };
 
@@ -62,10 +63,13 @@ export function openItemPicker(o: PickerOptions): void {
   const s = o.stacks;
   const stacksHtml = !s
     ? ""
-    : `<label class="picker-stacks">
-        <span>${escapeHtml(s.label)}${s.max === null ? "" : ` (0 to ${s.max})`}</span>
-        <input type="number" min="0" ${s.max === null ? "" : `max="${s.max}"`} step="1" inputmode="numeric" value="${s.value}" />
-      </label>`;
+    : `<div class="picker-stacks">
+        <label for="picker-stacks-input">${escapeHtml(s.label)}${s.max === null ? "" : ` (0 to ${s.max})`}</label>
+        <span class="picker-stacks-controls">
+          <input id="picker-stacks-input" type="number" min="0" ${s.max === null ? "" : `max="${s.max}"`} step="1" inputmode="numeric" value="${s.value}" />
+          <button type="button" data-action="reset-stacks" title="Back to the default (${s.defaultValue})">Reset</button>
+        </span>
+      </div>`;
   const currentHtml = !o.current
     ? ""
     : `<div class="picker-current">
@@ -128,6 +132,11 @@ export function openItemPicker(o: PickerOptions): void {
     if (!button || button.disabled) return;
     const action = button.dataset.action;
     if (action === "close") return close();
+    // Reset keeps the picker open, like typing in the box.
+    if (action === "reset-stacks" && o.stacks && stacksBox) {
+      stacksBox.value = String(o.stacks.onChange(null));
+      return;
+    }
     if (action === "unlock") return finish(() => o.onUnlock());
     if (action === "lock" && o.current) return finish(() => o.onLock(o.current!.item.name));
     if (action === "ban" && o.current) return finish(() => o.onBan(o.current!.item.name));

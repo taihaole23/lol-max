@@ -34,7 +34,7 @@ import { byId, escapeHtml, readNumber } from "../html.ts";
 import { iconPath, itemIconHtml } from "../icons.ts";
 import { closeItemPicker, openItemPicker, type PickerStacks } from "../item-picker.ts";
 import { loadItemStacks, saveItemStacks } from "../item-stacks-storage.ts";
-import { stackingItem, stacksFor } from "../../items/item-stacks.ts";
+import { clampStacks, stackingItem, stacksFor } from "../../items/item-stacks.ts";
 import { progressLabel } from "../progress.ts";
 import { countTo, showText } from "../count-up.ts";
 import { alwaysCrits, alwaysCritTitle, neverCrits, breakdownHtml, buildAt, topBuildsHtml } from "../results-view.ts";
@@ -466,6 +466,7 @@ function pickerStacks(item: Item | undefined): PickerStacks | undefined {
     label: stacking.label,
     value: stacksFor(stacking, state.itemStacks, ranged),
     max,
+    defaultValue: clampStacks(stacking, stacking.defaultStacks(ranged), ranged),
     onChange: (value) => {
       update((s) => actions.setItemStacks(s, stacking.name, value));
       saveItemStacks(state.itemStacks);
